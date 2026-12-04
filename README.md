@@ -21,7 +21,6 @@ These skills are relevant to larger injury and perinatal EHR projects. This proj
 | Table linkage | Checks stay ownership and joins on subject_id plus stay_id | Keeps different visits by the same patient separate |
 | Missingness and duplicates | Audits missing fields, unknown head-like codes, orphan records and repeated rows | Avoids silently assuming that missing information means absence of injury |
 | Definition comparison | Compares any-position and first-listed definitions on the same evaluable denominator | Shows dependence of case capture on the operational definition |
-| Reproducibility | Base R scripts, source metadata, synthetic fixtures, assertions and session information | Allows the workflow to be reviewed without restricted data access |
 
 ```mermaid
 flowchart TD
