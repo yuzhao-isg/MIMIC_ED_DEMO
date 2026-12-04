@@ -1,0 +1,7 @@
+stage,n_stays
+all_ed_stays,425087
+with_any_diagnosis_row,423989
+with_icd10_diagnosis,221342
+head_any_status_resolved,221342
+head_any_cases,9966
+head_first_cases,8060

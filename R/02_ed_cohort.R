@@ -13,9 +13,10 @@ rm(list = ls())
 library(readr)   
 library(dplyr)  
 
-mimic_dir    <- "P:/PhD thesis/Postdoc/NYU/MIMIC_ED_Head_Injury_Demo/MIMIC_ED_Head_Injury_Demo/mimic_db"      
-codelist_dir <- "P:/PhD thesis/Postdoc/NYU/MIMIC_ED_Head_Injury_Demo/MIMIC_ED_Head_Injury_Demo/codelists"             # path to head_injury_codelist_initial.csv and head_injury_codelist_all_phases.csv
-output_dir   <- "P:/PhD thesis/Postdoc/NYU/MIMIC_ED_Head_Injury_Demo/MIMIC_ED_Head_Injury_Demo/ed_cohort_output"
+setwd("~/Postdoc/NYU/MIMIC_ED_Head_Injury_Demo")
+mimic_dir    <- "/mimic_db"      
+codelist_dir <- "/codelists"             # path to head_injury_codelist_initial.csv and head_injury_codelist_all_phases.csv
+output_dir   <- "/ed_cohort_output"
 dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
 
 # ---- 2. load data  ----------------------------------------------------
@@ -159,5 +160,5 @@ saveRDS(cohort, file.path(output_dir, "ed_cohort_all.rds"))
 write_csv(filter(cohort, head_any %in% TRUE),
           file.path(output_dir, "head_injury_cohort.csv"), na = "")
 
-write_csv(cohort_flow,           file.path(output_dir, "cohort_flow.csv"))
-write_csv(unmatched_head_codes,  file.path(output_dir, "unmatched_head_codes.csv"))
+write_csv(cohort_flow, file.path(output_dir, "cohort_flow.csv"))
+write_csv(unmatched_head_codes, file.path(output_dir, "unmatched_head_codes.csv"))
