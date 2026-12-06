@@ -24,23 +24,23 @@ read_mimic <- function(file, keep) {
   read_csv(
     file.path(mimic_dir, file),
     col_select = all_of(keep),
-    col_types  = cols(.default = col_character()),
-    na         = c("", "NA"),
-    progress   = FALSE
+    col_types = cols(.default = col_character()),
+    na = c("", "NA"),
+    progress = FALSE
   )
 }
 
 diagnosis <- read_mimic("diagnosis.csv.gz",
                         c("subject_id", "stay_id", "seq_num", "icd_code", "icd_version"))
-edstays   <- read_mimic("edstays.csv.gz",
+edstays <- read_mimic("edstays.csv.gz",
                         c("subject_id", "stay_id", "hadm_id", "intime", "outtime"))
-triage    <- read_mimic("triage.csv.gz",
+triage <- read_mimic("triage.csv.gz",
                         c("stay_id", "acuity"))
 
 # load codelist
 initial_codes <- read_csv(file.path(codelist_dir, "head_injury_codelist_initial.csv"),
                           col_types = cols(.default = col_character()))
-all_codes     <- read_csv(file.path(codelist_dir, "head_injury_codelist_all_phases.csv"),
+all_codes <- read_csv(file.path(codelist_dir, "head_injury_codelist_all_phases.csv"),
                           col_types = cols(.default = col_character()))
 
 # ---- 3. Basic check: edstays and triage must follow a "one stay per line" format ---------------
@@ -56,15 +56,15 @@ diagnosis <- diagnosis %>%
   distinct() %>%
   mutate(
     # Ensure consistency with the encoding table format
-    icd_norm    = toupper(gsub("[[:space:].]", "", icd_code)),
+    icd_norm = toupper(gsub("[[:space:].]", "", icd_code)),
     icd_version = suppressWarnings(as.integer(icd_version)),
-    seq_num     = suppressWarnings(as.integer(seq_num)),
+    seq_num = suppressWarnings(as.integer(seq_num)),
     
-    is10  = icd_version %in% 10L & !is.na(icd_norm) & icd_norm != "",
-    is9   = icd_version %in% 9L  & !is.na(icd_norm) & icd_norm != "",
+    is10 = icd_version %in% 10L & !is.na(icd_norm) & icd_norm != "",
+    is9 = icd_version %in% 9L  & !is.na(icd_norm) & icd_norm != "",
     first10 = is10 & seq_num %in% 1L,# Primary diagnosis                       
     
-    hit        = is10 & icd_norm %in% initial_codes$icd_code,  # Matches the "initial"
+    hit = is10 & icd_norm %in% initial_codes$icd_code,  # Matches the "initial"
     known_head = is10 & icd_norm %in% all_codes$icd_code,      # Matches the "all_phase"
     # Conditions resembling head injuries (S00–S09) but not included in the coding table: do not classify as negative; record separately.
     unknown_head = is10 & grepl("^S0[0-9]", icd_norm) & !known_head
@@ -74,13 +74,13 @@ diagnosis <- diagnosis %>%
 visits <- diagnosis %>%
   group_by(stay_id) %>%
   summarise(
-    n_diagnosis_rows          = n(),
-    n_icd10_rows              = sum(is10),
-    n_icd9_rows               = sum(is9),
-    n_first_icd10_rows        = sum(first10),
-    n_head_initial_rows       = sum(hit),
+    n_diagnosis_rows = n(),
+    n_icd10_rows = sum(is10),
+    n_icd9_rows = sum(is9),
+    n_first_icd10_rows = sum(first10),
+    n_head_initial_rows = sum(hit),
     n_head_initial_first_rows = sum(hit & first10),
-    n_unknown_head_rows       = sum(unknown_head),
+    n_unknown_head_rows = sum(unknown_head),
     n_unknown_head_first_rows = sum(unknown_head & first10),
     .groups = "drop"
   )
@@ -91,7 +91,7 @@ cohort <- edstays %>%
   mutate(across(starts_with("n_"), ~ coalesce(.x, 0L))) %>%
   left_join(triage, by = "stay_id")
 
-# 防止 join 之后行数变化
+# Prevent changes the number of rows after join 
 stopifnot("join altered the number of ED stays" = nrow(cohort) == nrow(edstays))
 
 # ---- 7. Defining Head Injury Cases ---------------------------------------------
@@ -100,18 +100,18 @@ stopifnot("join altered the number of ED stays" = nrow(cohort) == nrow(edstays))
 # Cases with no ICD-10 diagnosis (i.e., ICD-9 or no diagnosis) or with "unresolved" head-related codes are assigned NA, rather than FALSE
 cohort <- cohort %>%
   mutate(
-    has_icd10       = n_icd10_rows > 0,
+    has_icd10 = n_icd10_rows > 0,
     has_first_icd10 = n_first_icd10_rows > 0,
     
     head_any = case_when(
-      !has_icd10                                      ~ NA,
+      !has_icd10 ~ NA,
       n_head_initial_rows == 0 & n_unknown_head_rows > 0 ~ NA,
-      TRUE                                            ~ n_head_initial_rows > 0
+      TRUE ~ n_head_initial_rows > 0
     ),
     head_first = case_when(
-      !has_first_icd10                                          ~ NA,
+      !has_first_icd10 ~ NA,
       n_head_initial_first_rows == 0 & n_unknown_head_first_rows > 0 ~ NA,
-      TRUE                                                      ~ n_head_initial_first_rows > 0
+      TRUE ~ n_head_initial_first_rows > 0
     )
   )
 
@@ -119,9 +119,9 @@ cohort <- cohort %>%
 cohort <- cohort %>%
   mutate(
     acuity_num = suppressWarnings(as.numeric(acuity)),
-    acuity     = if_else(acuity_num %in% 1:5, acuity_num, NA_real_),  # 1-5
+    acuity = if_else(acuity_num %in% 1:5, acuity_num, NA_real_),  # 1-5
     
-    intime_dt  = as.POSIXct(intime,  format = "%Y-%m-%d %H:%M:%S", tz = "UTC"),
+    intime_dt = as.POSIXct(intime,  format = "%Y-%m-%d %H:%M:%S", tz = "UTC"),
     outtime_dt = as.POSIXct(outtime, format = "%Y-%m-%d %H:%M:%S", tz = "UTC"),
     ed_los_hours = as.numeric(difftime(outtime_dt, intime_dt, units = "hours")),
     ed_los_hours = if_else(!is.na(ed_los_hours) & ed_los_hours >= 0, ed_los_hours, NA_real_),
@@ -142,7 +142,7 @@ cohort_flow <- tibble(
               sum(cohort$n_diagnosis_rows > 0),
               sum(cohort$has_icd10),
               sum(!is.na(cohort$head_any)),
-              sum(cohort$head_any   %in% TRUE),
+              sum(cohort$head_any %in% TRUE),
               sum(cohort$head_first %in% TRUE))
 )
 
